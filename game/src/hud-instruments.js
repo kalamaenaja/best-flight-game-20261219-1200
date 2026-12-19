@@ -167,8 +167,7 @@ export function drawHud(ctx, f, W, H) {
 
   // centre message + stall warning
   if (f.stalled && f.state === "flying") {
-    const blink = Math.sin(f.t * 10) > -0.2;
-    if (blink) {
+    if (true) { // stall banner stays lit while stalled: it must read at a glance
       panel(ctx, W / 2 - 190, 128, 380, 46, 0.78);
       text(ctx, "⚠ STALL — PUSH THE NOSE DOWN", W / 2, 158, 20, "#ffb0a0", 900, "center");
     }

@@ -283,6 +283,24 @@ function drawBoat(ctx, p, f, seedN) {
 }
 
 function drawLandmarks(ctx, cam, f, dusk) {
+  // the chalk cliff the flight launches from: white strata face, grass lip
+  for (let z = 0; z < 1500; z += 150) {
+    const topA = project(cam, -520, 235, z), topB = project(cam, -520, 235, z + 150);
+    const botA = project(cam, -430, 8, z), botB = project(cam, -430, 8, z + 150);
+    if (!topA || !topB || !botA || !botB) continue;
+    poly(ctx, [topA, topB, botB, botA], lerpColor("#e9e2d0", "#8a7a68", dusk * 0.5));
+    ctx.strokeStyle = "rgba(150,138,116,0.65)"; ctx.lineWidth = Math.max(0.8, topA.s * 1.6);
+    for (let sLine = 1; sLine < 4; sLine++) {
+      const u = sLine / 4;
+      ctx.beginPath();
+      ctx.moveTo(topA.x + (botA.x - topA.x) * u, topA.y + (botA.y - topA.y) * u);
+      ctx.lineTo(topB.x + (botB.x - topB.x) * u, topB.y + (botB.y - topB.y) * u);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = lerpColor("#6d9c46", "#3c4c34", dusk * 0.5);
+    ctx.lineWidth = Math.max(1.4, topA.s * 5);
+    ctx.beginPath(); ctx.moveTo(topA.x, topA.y); ctx.lineTo(topB.x, topB.y); ctx.stroke();
+  }
   // water tower under thermal menara air
   const tower = project(cam, 180, 0, 5450);
   if (tower && tower.dz < 3400) {
@@ -399,9 +417,11 @@ function drawGates(ctx, cam, f) {
       ctx.fillStyle = "rgba(10,18,28,0.55)";
       const label = `${gate.name} · ${Math.round(p.dz)} m`;
       const w = ctx.measureText(label).width;
-      const ly = Math.max(104, p.y - r - 30);
-      ctx.beginPath(); ctx.roundRect(p.x - w / 2 - 8, ly, w + 16, 22, 6); ctx.fill();
-      ctx.fillStyle = "#ffe2b0"; ctx.fillText(label, p.x, ly + 15);
+      const below = p.y - r - 30 < 182;
+      const ly = below ? p.y + r + 10 : p.y - r - 30;
+      const lx = below ? p.x - r - 70 : p.x;
+      ctx.beginPath(); ctx.roundRect(lx - w / 2 - 8, ly, w + 16, 22, 6); ctx.fill();
+      ctx.fillStyle = "#ffe2b0"; ctx.fillText(label, lx, ly + 15);
     }
   }
 }
@@ -534,6 +554,53 @@ function drawLivingDetails(ctx, cam, f) {
     ctx.fillStyle = "#d8402e"; ctx.fillRect(-w / 2, -1, w * 0.1, w * 0.08); ctx.fillRect(w * 0.4, -1, w * 0.1, w * 0.08);
     ctx.fillStyle = "#e6edf2"; ctx.beginPath(); ctx.ellipse(0, w * 0.04, w * 0.07, w * 0.16, 0, 0, 7); ctx.fill();
     ctx.restore();
+  }
+  // market square under thermal pasar kota: striped awnings in rows
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 7; i++) {
+    const mx = -420 + i * 62, mz = 9680 + row * 74;
+    const p = project(cam, mx, groundHeight(mx, mz), mz);
+    if (!p || p.s < 0.22 || p.x < -60 || p.x > cam.W + 60) continue;
+    const w = 40 * p.s, h = 17 * p.s;
+    ctx.fillStyle = "#e8dcc4"; ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+    for (let st = 0; st < 5; st++) {
+      ctx.fillStyle = st % 2 ? "#f2ead8" : ["#d8402e", "#2e6f9e", "#e0a83c"][(i + row) % 3];
+      ctx.beginPath();
+      ctx.moveTo(p.x - w / 2 + st * w / 5, p.y - h);
+      ctx.lineTo(p.x - w / 2 + (st + 0.5) * w / 5, p.y - h - 11 * p.s);
+      ctx.lineTo(p.x - w / 2 + (st + 1) * w / 5, p.y - h);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // wind turbines on the south ridge, blades turning
+  for (let i = 0; i < 5; i++) {
+    const tx = 1380 + i * 130, tz = 3300 + i * 720;
+    const p = project(cam, tx, groundHeight(tx, tz), tz);
+    if (!p || p.dz > 4200 || p.s < 0.14) continue;
+    const h = 150 * p.s;
+    ctx.strokeStyle = "#eef2f4"; ctx.lineWidth = Math.max(1.4, 4 * p.s); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - h); ctx.stroke();
+    ctx.lineWidth = Math.max(1.2, 3.2 * p.s);
+    for (let b = 0; b < 3; b++) {
+      const a = f.t * 1.5 + i + b * 2.094;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - h);
+      ctx.lineTo(p.x + Math.cos(a) * h * 0.42, p.y - h + Math.sin(a) * h * 0.42); ctx.stroke();
+    }
+    ctx.fillStyle = "#d8402e"; ctx.beginPath(); ctx.arc(p.x, p.y - h, Math.max(1.6, 3.4 * p.s), 0, 7); ctx.fill();
+  }
+  // cattle grazing in the farm fields
+  for (let i = 0; i < 16; i++) {
+    const cz = 2100 + (i % 4) * 260 + Math.floor(i / 4) * 900;
+    const cx = -760 + (i * 173) % 620 + Math.sin(f.t * 0.14 + i * 2.1) * 9;
+    const p = project(cam, cx, groundHeight(cx, cz), cz);
+    if (!p || p.s < 0.3 || p.x < -40 || p.x > cam.W + 40) continue;
+    const w = 15 * p.s, h = 8 * p.s;
+    ctx.fillStyle = i % 3 ? "#f0ead8" : "#8a5c3c";
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - h, w / 2, h / 2, 0, 0, 7); ctx.fill();
+    if (i % 3 === 0) { ctx.fillStyle = "#5c4030"; ctx.beginPath(); ctx.ellipse(p.x - w * 0.14, p.y - h, w * 0.18, h * 0.34, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#4c3a2c";
+    ctx.fillRect(p.x + w * 0.42, p.y - h * 1.25, w * 0.2, h * 0.55);
+    ctx.strokeStyle = "rgba(60,48,36,0.8)"; ctx.lineWidth = Math.max(0.8, p.s);
+    for (const lx of [-0.32, 0.3]) { ctx.beginPath(); ctx.moveTo(p.x + w * lx, p.y - h * 0.55); ctx.lineTo(p.x + w * lx, p.y); ctx.stroke(); }
   }
   // street lamps in town, lit at dusk
   if (dusk > 0.15) {

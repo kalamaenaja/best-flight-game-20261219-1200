@@ -45,7 +45,7 @@ export function stepFlight(f, input, dt) {
 
   // --- controls: pitch and bank answer at every speed, mushier when slow
   const authority = Math.min(1.15, Math.max(0.35, f.speed / BEST_GLIDE));
-  const pitchRate = 0.85 * authority;
+  const pitchRate = 0.85 * authority * (f.stalled ? 0.22 : 1); // controls go mushy in the stall
   if (input.pitchUp) f.pitch += pitchRate * dt;
   if (input.pitchDown) f.pitch -= pitchRate * dt;
   if (input.mousePitch !== null && input.mousePitch !== undefined) {
@@ -65,7 +65,7 @@ export function stepFlight(f, input, dt) {
   f.stalled = f.speed < STALL_SPEED;
   if (f.stalled) {
     f.stallTime += dt;
-    f.pitch += (-0.55 - f.pitch) * Math.min(1, dt * 2.6); // nose falls
+    f.pitch += (-0.55 - f.pitch) * Math.min(1, dt * 4.2); // nose falls, stick or no stick
     f.bank += Math.sin(f.t * 7) * 0.35 * dt;              // wing rock
     if (!wasStalled) { say(f, "STALL — nose down, pay altitude for speed"); log(f, "Stall recovered by diving"); }
   } else if (wasStalled) {
