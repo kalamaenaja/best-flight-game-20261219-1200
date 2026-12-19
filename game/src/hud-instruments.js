@@ -128,16 +128,31 @@ export function drawHud(ctx, f, W, H) {
   text(ctx, LEGS[f.leg].name, 30, 63, 16, "#ffd23c", 900);
   text(ctx, LEGS[f.leg].goal, 30, 84, 13, "#cfe6f6", 600);
   // top-right: score, clock to dusk, damage
-  panel(ctx, W - 300, 14, 284, 86, 0.6);
+  panel(ctx, W - 284, 14, 268, 86, 0.6);
   text(ctx, `SCORE ${f.score}`, W - 30, 42, 22, "#ffffff", 900, "right");
   const mins = Math.max(0, Math.round((1 - f.dayT) * 95));
   text(ctx, `☀ dusk in ${mins} min · rings ${f.gatesHit.length}/6`, W - 30, 65, 14, "#ffe2b0", 700, "right");
-  text(ctx, "AIRFRAME", W - 282, 88, 11, "#9fc4e0", 800);
-  ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.roundRect(W - 200, 78, 170, 10, 5); ctx.fill();
+  text(ctx, "AIRFRAME", W - 266, 88, 11, "#9fc4e0", 800);
+  ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.roundRect(W - 192, 78, 162, 10, 5); ctx.fill();
   ctx.fillStyle = f.damage > 55 ? "#e86a5a" : "#7ee2a8";
-  ctx.beginPath(); ctx.roundRect(W - 200, 78, 170 * (1 - f.damage / 100), 10, 5); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(W - 192, 78, 162 * (1 - f.damage / 100), 10, 5); ctx.fill();
 
   compass(ctx, f, W);
+  // next-ring pointer: bearing arrow + distance, so the route is always findable
+  const nextGate = GATES.find(g => !f.gatesHit.includes(g.name) && g.z > f.z - 80);
+  if (nextGate && f.state === "flying") {
+    const gx = W / 2 + 188, gy = 16;
+    panel(ctx, gx, gy, 168, 40, 0.6);
+    const dev = (f.heading - 90) * Math.PI / 180;
+    let rel = Math.atan2(nextGate.x - f.x, nextGate.z - f.z) - dev;
+    const dist = Math.round(Math.hypot(nextGate.x - f.x, nextGate.z - f.z));
+    ctx.save(); ctx.translate(gx + 24, gy + 20); ctx.rotate(rel);
+    ctx.fillStyle = "#ffaa3c";
+    ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(8, 9); ctx.lineTo(0, 4); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    text(ctx, nextGate.name, gx + 44, gy + 19, 13.5, "#ffe2b0", 900);
+    text(ctx, `${dist} m · ${nextGate.alt} m`, gx + 44, gy + 35, 12, "#9fc4e0", 700);
+  }
   const ended = f.state === "finished" || f.state === "crashed" || f.state === "landed";
   if (!ended) {
     tape(ctx, 20, 150, 300, f.speed * 3.6, 20, "SPEED", "km/h · stall 68", STALL_SPEED * 3.6, VNE * 3.6);

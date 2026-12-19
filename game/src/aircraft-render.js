@@ -131,6 +131,14 @@ export function drawGlider(ctx, cam, f) {
   ctx.beginPath(); ctx.moveTo(-12, -52); ctx.quadraticCurveTo(-16, -34, -12, -18); ctx.stroke();
   ctx.strokeStyle = "rgba(70,90,110,0.8)"; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.ellipse(0, -30, 19, 30, 0, 0, 7); ctx.stroke();
+  // yaw string on the canopy: the glider pilot's oldest instrument,
+  // streaming sideways when the turn is uncoordinated
+  const slip = f.bank * 16 + Math.sin(f.t * 13) * (f.stalled ? 5 : 1.2);
+  ctx.strokeStyle = "#e83c2e"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, -58);
+  ctx.quadraticCurveTo(slip * 0.4, -44, slip, -30 + Math.abs(slip) * 0.25);
+  ctx.stroke();
+  ctx.fillStyle = "#e83c2e"; ctx.beginPath(); ctx.arc(0, -58, 2.6, 0, 7); ctx.fill();
   ctx.restore();
 }
 

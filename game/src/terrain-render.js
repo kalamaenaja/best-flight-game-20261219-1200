@@ -602,6 +602,38 @@ function drawLivingDetails(ctx, cam, f) {
     ctx.strokeStyle = "rgba(60,48,36,0.8)"; ctx.lineWidth = Math.max(0.8, p.s);
     for (const lx of [-0.32, 0.3]) { ctx.beginPath(); ctx.moveTo(p.x + w * lx, p.y - h * 0.55); ctx.lineTo(p.x + w * lx, p.y); ctx.stroke(); }
   }
+  // a little train crossing the valley on its embankment, carriages and all
+  {
+    const trainZ = 4300 + Math.sin(f.t * 0.02) * 40;
+    const headX = -1900 + ((f.t * 55) % 4200);
+    for (let car = 0; car < 6; car++) {
+      const cx = headX - car * 95;
+      const p = project(cam, cx, groundHeight(cx, trainZ) + 6, trainZ);
+      if (!p || p.s < 0.16 || p.x < -90 || p.x > cam.W + 90) continue;
+      const w = 82 * p.s, h = 24 * p.s;
+      ctx.fillStyle = car === 0 ? "#37424e" : ["#a8523c", "#4a6e96", "#7d8a4a", "#a8523c", "#5c5a72"][car - 1];
+      ctx.beginPath(); ctx.roundRect(p.x - w / 2, p.y - h, w, h, 3 * p.s); ctx.fill();
+      ctx.fillStyle = dusk > 0.25 ? "#ffd98a" : "rgba(220,238,248,0.9)";
+      for (let win = 0; win < 5; win++) ctx.fillRect(p.x - w / 2 + (win + 0.6) * w / 6, p.y - h * 0.78, w / 11, h * 0.34);
+      ctx.fillStyle = "#22262c";
+      for (const wx of [-0.34, 0.34]) { ctx.beginPath(); ctx.arc(p.x + w * wx, p.y, Math.max(1.4, 5 * p.s), 0, 7); ctx.fill(); }
+      if (car === 0) {
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        for (let puff = 0; puff < 4; puff++) {
+          ctx.globalAlpha = 0.4 - puff * 0.09;
+          ctx.beginPath(); ctx.arc(p.x + w * 0.32 - puff * 16 * p.s, p.y - h - (10 + puff * 13) * p.s, (7 + puff * 5) * p.s, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    // rails
+    const r1 = project(cam, -2100, groundHeight(-2100, trainZ) + 2, trainZ);
+    const r2 = project(cam, 2100, groundHeight(2100, trainZ) + 2, trainZ);
+    if (r1 && r2) {
+      ctx.strokeStyle = "rgba(70,66,60,0.8)"; ctx.lineWidth = Math.max(1, r1.s * 2);
+      ctx.beginPath(); ctx.moveTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.stroke();
+    }
+  }
   // street lamps in town, lit at dusk
   if (dusk > 0.15) {
     for (let z = 9400; z < 11200; z += 180) {
